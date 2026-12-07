@@ -42,11 +42,12 @@ jobs:
         uses: actions/checkout@v4
 
       # MinIO needs a start command, which service containers cannot be given.
+      # MinIO no longer publishes images (minio/minio cannot be pulled); Chainguard's build is used instead.
       - name: Start MinIO
         run: |
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            minio/minio:latest server /data
+            cgr.dev/chainguard/minio:latest server /data
           for i in $(seq 1 30); do
             curl -sf http://localhost:9000/minio/health/live && exit 0
             sleep 2
