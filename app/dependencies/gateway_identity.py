@@ -48,3 +48,21 @@ async def get_request_user_id(
     identity: RequestIdentity = Depends(get_request_identity),
 ) -> UUID:
     return identity.user_id
+
+def require_platform_permission(permission: str):
+    """
+    A platform permission from auth-api (held through a role the admin
+    grants, e.g. intermediary_manager), passed on by the gateway.
+    Returns the user's id.
+    """
+    async def dependency(
+        identity: RequestIdentity = Depends(get_request_identity),
+    ) -> UUID:
+        if permission not in identity.permissions:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Missing permission: {permission}",
+            )
+        return identity.user_id
+
+    return dependency
