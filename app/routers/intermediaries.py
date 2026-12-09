@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.db import get_db
 from app.dependencies.case_access import require_case_permission
-from app.dependencies.gateway_identity import get_request_user_id
+from app.dependencies.gateway_identity import require_platform_permission
 from app.models.case_data import (
     CaseUserAccess,
     Intermediary,
@@ -27,6 +27,11 @@ from app.schemas.case_data import (
 )
 
 router = APIRouter()
+
+# Adding, editing and deleting intermediaries: admins and intermediary
+# managers (auth-api roles). Everyone may list them and assign them to
+# projects they can update.
+require_intermediary_writer = require_platform_permission("intermediaries:write")
 
 
 def _map_intermediary_read(intermediary: Intermediary) -> IntermediaryRead:
@@ -143,7 +148,7 @@ async def _validate_intermediary_function_ids(
 async def create_intermediary(
     payload: IntermediaryCreate,
     db: AsyncSession = Depends(get_db),
-    user_id: UUID = Depends(get_request_user_id),
+    user_id: UUID = Depends(require_intermediary_writer),
 ):
     await _validate_intermediary_function_ids(db, payload.function_ids)
     await _raise_if_email_taken(db, str(payload.email) if payload.email else None)
@@ -243,7 +248,7 @@ async def update_intermediary(
     intermediary_id: int,
     payload: IntermediaryUpdate,
     db: AsyncSession = Depends(get_db),
-    user_id: UUID = Depends(get_request_user_id),
+    user_id: UUID = Depends(require_intermediary_writer),
 ):
     result = await db.execute(
         select(Intermediary).where(
@@ -310,7 +315,7 @@ async def update_intermediary(
 async def delete_intermediary(
     intermediary_id: int,
     db: AsyncSession = Depends(get_db),
-    user_id: UUID = Depends(get_request_user_id),
+    user_id: UUID = Depends(require_intermediary_writer),
 ):
     """
     Soft delete: the intermediary disappears from lists, lookups and new
